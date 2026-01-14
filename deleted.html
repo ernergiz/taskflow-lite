@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow Lite | Son Silinenler</title>
+
+    <script>
+        if (localStorage.getItem("loggedIn") !== "true") {
+            window.location.href = "/login.html";
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Inter, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #374452;
+            color: #dbe0e6;
+            padding: 30px;
+        }
+
+        h2 {
+            margin-bottom: 6px;
+        }
+
+        p {
+            opacity: 0.7;
+            margin-bottom: 25px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid #334155;
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .deleted-list {
+            list-style: none;
+            padding: 0;
+            max-width: 700px;
+        }
+
+        .deleted-list li {
+            background: #292c38;
+            padding: 14px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .deleted-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .deleted-info small {
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .restore-btn {
+            background: #639675;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .delete-btn {
+            background: #832727;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #fff;
+        }
+
+        .empty {
+            opacity: 0.6;
+            margin-top: 40px;
+        }
+
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .confirm-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .confirm-box {
+            background: #020617;
+            padding: 24px;
+            border-radius: 18px;
+            width: 320px;
+            text-align: center;
+            transform: translateY(20px);
+            transition: transform 0.4s ease;
+        }
+
+        .confirm-overlay.active .confirm-box {
+            transform: translateY(0);
+        }
+
+        .confirm-box p {
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .confirm-actions button {
+            flex: 1;
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .confirm-yes {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .confirm-no {
+            background: #334155;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div>
+        <h2>Son Silinenler</h2>
+        <p>Silinen görevleri buradan geri alabilir veya kalıcı olarak silebilirsin</p>
+    </div>
+
+    <button class="back-btn" onclick="goBack()">← Geri</button>
+</div>
+
+<ul id="deletedList" class="deleted-list"></ul>
+
+<p id="emptyText" class="empty" style="display:none;">
+    Silinmiş görev yok.
+</p>
+
+<div id="confirmOverlay" class="confirm-overlay">
+    <div class="confirm-box">
+        <p>Bu görevi kalıcı olarak silmek istediğine emin misin?</p>
+        <div class="confirm-actions">
+            <button class="confirm-no" onclick="closeConfirm()">İptal</button>
+            <button class="confirm-yes" onclick="confirmDelete()">Evet, Sil</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    let deletedTasks = JSON.parse(localStorage.getItem("deletedTasks")) || [];
+    let deleteId = null;
+
+    function saveAll() {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+        localStorage.setItem("deletedTasks", JSON.stringify(deletedTasks));
+    }
+
+    function renderDeleted() {
+        const list = document.getElementById("deletedList");
+        const emptyText = document.getElementById("emptyText");
+
+        list.innerHTML = "";
+
+        if (deletedTasks.length === 0) {
+            emptyText.style.display = "block";
+            return;
+        }
+
+        emptyText.style.display = "none";
+
+        deletedTasks.forEach(task => {
+            const li = document.createElement("li");
+
+            const info = document.createElement("div");
+            info.className = "deleted-info";
+
+            const span = document.createElement("span");
+            span.innerText = task.text;
+
+            const date = document.createElement("small");
+            const d = new Date(task.deletedAt);
+            date.innerText = "Silinme: " + d.toLocaleString("tr-TR", {
+                day: "2-digit",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+            info.appendChild(span);
+            info.appendChild(date);
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            const restoreBtn = document.createElement("button");
+            restoreBtn.className = "restore-btn";
+            restoreBtn.innerText = "Geri Yükle";
+            restoreBtn.onclick = () => restoreTask(task.id);
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "delete-btn";
+            deleteBtn.innerText = "Kalıcı Sil";
+            deleteBtn.onclick = () => openConfirm(task.id);
+
+            actions.appendChild(restoreBtn);
+            actions.appendChild(deleteBtn);
+
+            li.appendChild(info);
+            li.appendChild(actions);
+
+            list.appendChild(li);
+        });
+    }
+
+    function restoreTask(id) {
+        const task = deletedTasks.find(t => t.id === id);
+        if (!task) return;
+
+        deletedTasks = deletedTasks.filter(t => t.id !== id);
+        tasks.push(task);
+
+        saveAll();
+        renderDeleted();
+    }
+
+    function openConfirm(id) {
+        deleteId = id;
+        document.getElementById("confirmOverlay").classList.add("active");
+    }
+
+    function closeConfirm() {
+        deleteId = null;
+        document.getElementById("confirmOverlay").classList.remove("active");
+    }
+
+    function confirmDelete() {
+        if (!deleteId) return;
+
+        deletedTasks = deletedTasks.filter(t => t.id !== deleteId);
+        saveAll();
+        closeConfirm();
+        renderDeleted();
+    }
+
+    function goBack() {
+        window.location.href = "/index.html";
+    }
+
+    renderDeleted();
+</script>
+
+</body>
+</html>

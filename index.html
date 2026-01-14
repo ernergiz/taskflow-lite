@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow Lite</title>
+
+    <script>
+        if (localStorage.getItem("loggedIn") !== "true") {
+            window.location.href = "/login.html";
+        }
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app">
+
+        <aside class="sidebar">
+            <h2>TaskFlow Lite</h2>
+            <p class="app-desc">Planla • Odaklan • Tamamla</p>
+
+            <div class="sidebar-stats">
+                <div>
+                    <span id="totalTasks">0</span>
+                    <small>Toplam</small>
+                </div>
+                <div>
+                    <span id="doneTasks">0</span>
+                    <small>Tamamlanan</small>
+                </div>
+
+            </div>
+            <h4 style="margin-top:30px;">
+                <a href="/deleted.html" class="deleted-link">
+                    Son Silinenler →
+                </a>
+            </h4>
+            <ul id="deletedList" class="deleted-list"></ul>
+
+        </aside>
+
+        <main class="main">
+
+            <button class="main-logout" onclick="logout()">Çıkış Yap</button>
+
+            <h3>Görevler</h3>
+
+            <div class="task-input">
+                <input type="text" id="taskInput" placeholder="Yeni görev ekle...">
+                <button onclick="addTask()">Ekle</button>
+            </div>
+
+            <div class="filters">
+                <button onclick="filterTasks('all')">Tümü</button>
+                <button onclick="filterTasks('active')">Aktif</button>
+                <button onclick="filterTasks('done')">Tamamlanan</button>
+            </div>
+
+            <ul id="taskList"></ul>
+            <p id="emptyMessage" class="empty-message">
+                Bir görev ekleyerek başla 🚀
+            </p>
+
+            <p id="dragHint" class="drag-hint">
+                Görevleri önem sırasına göre düzenlemek için üzerine basılı tutup sürükleyebilirsin ↕️
+            </p>
+
+
+        </main>
+
+        <aside class="right-panel">
+            <h4>Bugünkü Odak</h4>
+
+            <div class="focus-card">
+                🎯 <span id="focusText">Odak görevi</span>
+            </div>
+
+            <div class="big-progress">
+                <div id="bigProgress"></div>
+            </div>
+
+
+        </aside>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
